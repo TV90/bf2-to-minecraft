@@ -9,10 +9,18 @@ from pathlib import Path
 import re
 import shutil
 from struct import pack_into
+import sys
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 import zlib
 
-import nbtlib as n
+try:
+    import nbtlib as n
+except ModuleNotFoundError as error:
+    vendor = Path(__file__).resolve().parent / "vendor"
+    if error.name != "nbtlib" or not vendor.is_dir():
+        raise
+    sys.path.insert(0, str(vendor))
+    import nbtlib as n
 import numpy as np
 
 from anvil import terrain_shell
@@ -94,7 +102,7 @@ def edit_chunk(record, cx, cz, base, lower, sides, fill):
         raise ValueError(f"Expected a complete, compatible chunk at {cx}, {cz}")
     base = base.ravel()
     lower = lower.ravel()
-    lowest_change = (int(base.max()) - 1) // 16
+    highest_core_section = (int(base.max()) - 1) // 16
     side_sections = defaultdict(list)
     for y, pos in sides:
         side_sections[y // 16].append(y % 16 * 256 + pos)
@@ -102,7 +110,7 @@ def edit_chunk(record, cx, cz, base, lower, sides, fill):
     old_sections = {}
     for section in chunk["sections"]:
         sy = int(section["Y"])
-        if sy < -4 or (sy > lowest_change and sy not in side_sections):
+        if sy < -4 or (sy > highest_core_section and sy not in side_sections):
             continue
         if "block_states" not in section:
             raise ValueError(f"Missing terrain section at {cx}, {cz}, section {sy}")
@@ -127,7 +135,7 @@ def edit_chunk(record, cx, cz, base, lower, sides, fill):
         section["block_states"] = new_state
         old_sections[sy] = (previous, new_names, new_ids)
 
-    required = set(range(-4, lowest_change + 1)) | set(side_sections)
+    required = set(range(-4, highest_core_section + 1)) | set(side_sections)
     if set(old_sections) != required:
         raise ValueError(f"Incomplete source terrain at {cx}, {cz}")
     packed = encode(chunk)
