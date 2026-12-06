@@ -1,0 +1,4 @@
+interface:
+  display_name: "Minecraft 地图精修与验收"
+  short_description: "逐件精修 Minecraft 地图并核对道路、摆位与实装效果"
+  default_prompt: "使用 $bf2-to-minecraft 精修我的 Minecraft 地图，逐模板检查小物件，并用存档读回和同机位截图验收。"
